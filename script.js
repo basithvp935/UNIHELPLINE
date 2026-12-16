@@ -81,6 +81,17 @@ const d1El=$('#d1'), d2El=$('#d2');
 if(d1El) d1El.innerHTML=dh;
 if(d2El) d2El.innerHTML=dh;
 
+/* study destinations marquee */
+(()=>{
+    const r1=$('#ds-row1'),r2=$('#ds-row2');
+    if(!r1||!r2)return;
+    const A=[['gb','United Kingdom'],['ca','Canada'],['au','Australia'],['nz','New Zealand'],['ie','Ireland'],['de','Germany'],['fr','France'],['nl','Netherlands'],['se','Sweden'],['no','Norway'],['dk','Denmark'],['fi','Finland'],['us','USA'],['ae','UAE'],['mt','Malta']];
+    const B=[['it','Italy'],['es','Spain'],['pl','Poland'],['hu','Hungary'],['lv','Latvia'],['lt','Lithuania'],['ch','Switzerland'],['at','Austria'],['be','Belgium'],['cz','Czech Republic'],['cy','Cyprus'],['sg','Singapore'],['my','Malaysia'],['jp','Japan'],['kr','South Korea']];
+    const pill=([c,n],dup)=>`<a class="ds-pill" href="destinations.html"${dup?' aria-hidden="true" tabindex="-1"':''}><span class="ds-flag"><img src="https://flagcdn.com/w80/${c}.png" alt="" loading="lazy" width="32" height="32"></span><span class="ds-name">${n}</span><i class="bi bi-arrow-up-right ds-go"></i></a>`;
+    const fill=(el,list)=>{el.innerHTML=list.map(x=>pill(x)).join('')+list.map(x=>pill(x,1)).join('')};
+    fill(r1,A);fill(r2,B);
+})();
+
 /* universities + wishlist */
 const wl=new Set(),mono=n=>n.split(' ').filter(w=>/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join('');
 const us=$('#us');
@@ -552,6 +563,8 @@ function onS(){
             jr.style.setProperty('--p',p);
             js.forEach((s,i)=>s.classList.toggle('lit',p>=i/4-.02&&p>0));
         }
+        let cur=-1;js.forEach((s,i)=>{if(s.classList.contains('lit'))cur=i});
+        js.forEach((s,i)=>s.classList.toggle('cur',i===cur));
     }
     tk=false;
 }
