@@ -91,7 +91,7 @@ function rwl(){
     $$('.hrt').forEach(b=>{const on=wl.has(+b.dataset.i);b.classList.toggle('on',on);b.firstChild.className='bi bi-heart'+(on?'-fill':'')});
 }
 if(us){
-    us.innerHTML=unis.map((u,i)=>`<div class="uc rv" data-rv="up"><div class="lg"><img src="${u[2]}" alt="${u[0]}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=mono>${mono(u[0])}</span>'"></div><div class="uc-body"><span class="uc-badge"><i class="bi bi-patch-check-fill"></i> Partner</span><h6 title="${u[0]}">${u[0]}</h6><div class="uc-loc"><i class="bi bi-geo-alt-fill"></i><span>${u[1]}</span></div></div><div class="rb"><a class="vp" href="university-detail.html?u=${encodeURIComponent(u[0])}"><span>View profile</span><i class="bi bi-arrow-up-right"></i></a><button class="hrt" data-i="${i}" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button></div></div>`).join('');
+    us.innerHTML=unis.map((u,i)=>`<div class="uc"><div class="lg"><img src="${u[2]}" alt="${u[0]}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=mono>${mono(u[0])}</span>'"></div><div class="uc-body"><span class="uc-badge"><i class="bi bi-patch-check-fill"></i> Partner</span><h6 title="${u[0]}">${u[0]}</h6><div class="uc-loc"><i class="bi bi-geo-alt-fill"></i><span>${u[1]}</span></div></div><div class="rb"><a class="vp" href="university-detail.html?u=${encodeURIComponent(u[0])}"><span>View profile</span><i class="bi bi-arrow-up-right"></i></a><button class="hrt" data-i="${i}" aria-label="Add to wishlist"><i class="bi bi-heart"></i></button></div></div>`).join('');
     us.addEventListener('click',e=>{const b=e.target.closest('.hrt');if(!b)return;const i=+b.dataset.i;wl.has(i)?wl.delete(i):wl.add(i);rwl()});
 }
 rwl();
@@ -160,7 +160,8 @@ function updateDots(){
     const activeIdx=Math.min(Math.round(us.scrollLeft/step),$$('.uni-dot',dotsWrap).length-1);
     $$('.uni-dot',dotsWrap).forEach((d,i)=>d.classList.toggle('active',i===activeIdx));
 }
-if(us) us.addEventListener('scroll',updateDots,{passive:true});
+let dotRaf=0;
+if(us) us.addEventListener('scroll',()=>{cancelAnimationFrame(dotRaf);dotRaf=requestAnimationFrame(updateDots)},{passive:true});
 
 dotsWrap&&dotsWrap.addEventListener('click',e=>{
     if(!us)return;
@@ -205,9 +206,39 @@ if(us){
         }
     }, { passive: true });
 
-    us.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;dn=true;mv=false;sx=e.clientX;sl=us.scrollLeft;us.style.scrollSnapType='none'});
-    addEventListener('pointermove',e=>{if(!dn)return;const d=e.clientX-sx;if(Math.abs(d)>4)mv=true;us.scrollLeft=sl-d});
-    addEventListener('pointerup',()=>{if(dn){dn=false;us.style.scrollSnapType='';startAuto()}});
+    /* mouse drag: rAF-throttled, then glide to the nearest card */
+    let dragRaf=0,lastX=0,vel=0,lastT=0;
+    const colStep=()=>{const c=us.querySelector('.uc');return c?c.offsetWidth+(parseFloat(getComputedStyle(us).columnGap)||0):1};
+    us.addEventListener('pointerdown',e=>{
+        if(e.pointerType!=='mouse'||e.button!==0)return;
+        dn=true;mv=false;sx=lastX=e.clientX;sl=us.scrollLeft;vel=0;lastT=performance.now();
+        stopAuto();
+    });
+    addEventListener('pointermove',e=>{
+        if(!dn)return;
+        const d=e.clientX-sx;
+        if(!mv&&Math.abs(d)>4){mv=true;us.classList.add('dragging')}
+        if(!mv)return;
+        const now=performance.now();vel=(e.clientX-lastX)/Math.max(1,now-lastT);lastX=e.clientX;lastT=now;
+        cancelAnimationFrame(dragRaf);
+        dragRaf=requestAnimationFrame(()=>{us.scrollLeft=sl-d});
+    });
+    addEventListener('pointerup',()=>{
+        if(!dn)return;dn=false;
+        cancelAnimationFrame(dragRaf);
+        if(mv){
+            const step=colStep(),max=us.scrollWidth-us.clientWidth;
+            const projected=us.scrollLeft-vel*220; /* a little momentum */
+            const target=Math.max(0,Math.min(max,Math.round(projected/step)*step));
+            us.classList.remove('dragging');
+            us.scrollTo({left:target,behavior:'smooth'});
+        }
+        startAuto();
+    });
+
+    /* pause autoplay while the user scrolls with wheel / trackpad */
+    let wheelT=null;
+    us.addEventListener('wheel',()=>{stopAuto();clearTimeout(wheelT);wheelT=setTimeout(startAuto,2500)},{passive:true});
     us.addEventListener('click',e=>{if(mv){e.preventDefault();e.stopPropagation();mv=false}},true);
     startAuto();
 }
