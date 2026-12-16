@@ -92,6 +92,44 @@ if(d2El) d2El.innerHTML=dh;
     fill(r1,A);fill(r2,B);
 })();
 
+/* student reviews (placeholder content: replace with real student reviews) */
+(()=>{
+    const slides=$('#rvwSlides'),c1=$('#rvwCol1'),c2=$('#rvwCol2'),dots=$('#rvwDots');
+    if(!slides||!c1||!c2)return;
+    const R=[
+        ['Student Name','MSc Data Science','Ulster University','gb','UniHelpLine guided me from choosing the right course to getting my CAS. The counsellors explained every step in my own language, so I never felt lost.'],
+        ['Student Name','MBA','Dublin City University','ie','The visa preparation sessions were excellent. They checked every document twice, and my Irish study visa was approved without any problems.'],
+        ['Student Name','BSc Nursing','Trent University','ca','I was confused between three countries. My counsellor compared costs, PR options and course quality, and helped me make a confident decision.'],
+        ['Student Name','MA Business Management','University of Europe for Applied Sciences','de','Fast offer letter, clear advice on blocked account and accommodation. Everything was handled professionally from start to finish.'],
+        ['Student Name','MSc Computer Science','Ulster University','gb','They found me a scholarship I did not even know about. It made a big difference to my budget for the first year.'],
+        ['Student Name','BBA Hospitality','Dubai campus','ae','Friendly team, quick responses on WhatsApp and honest guidance. I recommend UniHelpLine to anyone planning to study abroad.'],
+        ['Student Name','MSc Engineering Management','Dublin City University','ie','From the statement of purpose to the airport pickup, they supported me at every stage. My parents were also very comfortable with the process.'],
+        ['Student Name','MSc Public Health','Trent University','ca','The interview practice sessions gave me real confidence. I knew exactly what to expect and my application went through smoothly.']
+    ];
+    const ini=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
+    const stars='<span class="rvw-stars">'+'<i class="bi bi-star-fill"></i>'.repeat(5)+'</span>';
+    const who=(r,big)=>`<div class="rvw-who${big?' big':''}"><span class="rvw-av">${ini(r[0])}<img src="https://flagcdn.com/w40/${r[3]}.png" alt="" loading="lazy"></span><div><b>${r[0]}</b><small>${r[1]} · ${r[2]}</small></div></div>`;
+    const card=(r,dup)=>`<article class="rvw-card"${dup?' aria-hidden="true"':''}>${stars}<p>${r[4]}</p>${who(r)}</article>`;
+    const A=R.filter((_,i)=>i%2===0),B=R.filter((_,i)=>i%2===1);
+    c1.innerHTML=A.map(r=>card(r)).join('')+A.map(r=>card(r,1)).join('');
+    c2.innerHTML=B.map(r=>card(r)).join('')+B.map(r=>card(r,1)).join('');
+
+    const F=R.slice(0,4);
+    slides.innerHTML=F.map((r,i)=>`<div class="rvw-slide${i===0?' on':''}">${stars}<blockquote>${r[4]}</blockquote>${who(r,1)}</div>`).join('');
+    dots.innerHTML=F.map((_,i)=>`<button type="button" class="${i===0?'on':''}" aria-label="Review ${i+1}"></button>`).join('');
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let cur=0,t=null;
+    const go=i=>{cur=(i+F.length)%F.length;$$('.rvw-slide',slides).forEach((s,j)=>s.classList.toggle('on',j===cur));$$('button',dots).forEach((d,j)=>d.classList.toggle('on',j===cur))};
+    const play=()=>{clearInterval(t);if(!still)t=setInterval(()=>go(cur+1),6000)};
+    dots.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;go([...dots.children].indexOf(b));play()});
+    const pv=$('#rvwPrev'),nx=$('#rvwNext');
+    if(pv)pv.onclick=()=>{go(cur-1);play()};
+    if(nx)nx.onclick=()=>{go(cur+1);play()};
+    const box=slides.closest('.rvw-feature');
+    if(box){box.addEventListener('mouseenter',()=>clearInterval(t));box.addEventListener('mouseleave',play)}
+    play();
+})();
+
 /* universities + wishlist */
 const wl=new Set(),mono=n=>n.split(' ').filter(w=>/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join('');
 const us=$('#us');
